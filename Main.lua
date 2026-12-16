@@ -1,89 +1,63 @@
 
--- KAI HUB V2
+-- KAI HUB V2 - ESP NPC
 -- BY KAI
--- GUI untuk proyek Roblox sendiri
 
-local Players = game:GetService("Players")
-local player = Players.LocalPlayer
+local Workspace = game:GetService("Workspace")
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "KAI_HUB_V2"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
+local enabled = false
+local highlights = {}
 
-local main = Instance.new("Frame")
-main.Size = UDim2.fromOffset(230, 190)
-main.Position = UDim2.new(0.5, -115, 0.4, 0)
-main.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
-main.Active = true
-main.Draggable = true
-main.Parent = gui
-
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 12)
-corner.Parent = main
-
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -40, 0, 35)
-title.BackgroundTransparency = 1
-title.Text = "KAI HUB V2"
-title.TextColor3 = Color3.new(1, 1, 1)
-title.TextSize = 19
-title.Parent = main
-
-local close = Instance.new("TextButton")
-close.Size = UDim2.fromOffset(35, 30)
-close.Position = UDim2.new(1, -38, 0, 2)
-close.Text = "-"
-close.Parent = main
-
-local function makeButton(name, y)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(1, -20, 0, 35)
-    button.Position = UDim2.fromOffset(10, y)
-    button.BackgroundColor3 = Color3.fromRGB(50, 55, 75)
-    button.TextColor3 = Color3.new(1, 1, 1)
-    button.Text = name .. " : OFF"
-    button.Parent = main
-    Instance.new("UICorner", button)
-    return button
+local function isNPC(model)
+    return model:IsA("Model")
+        and model:FindFirstChildOfClass("Humanoid")
+        and model ~= game.Players.LocalPlayer.Character
 end
 
-local esp = makeButton("ESP NPC", 50)
-local aim = makeButton("AIM NPC", 95)
+local function addESP(model)
+    if not isNPC(model) or highlights[model] then
+        return
+    end
 
-local function toggle(button, name)
-    local enabled = false
-    button.MouseButton1Click:Connect(function()
-        enabled = not enabled
-        button.Text = name .. " : " .. (enabled and "ON" or "OFF")
-    end)
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "KAI_ESP"
+    highlight.FillColor = Color3.fromRGB(255, 60, 60)
+    highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+    highlight.Adornee = model
+    highlight.Parent = model
+
+    highlights[model] = highlight
 end
 
-toggle(esp, "ESP NPC")
-toggle(aim, "AIM NPC")
+local function removeESP()
+    for model, highlight in pairs(highlights) do
+        highlight:Destroy()
+        highlights[model] = nil
+    end
+end
 
-local credit = Instance.new("TextLabel")
-credit.Size = UDim2.new(1, 0, 0, 25)
-credit.Position = UDim2.fromOffset(0, 155)
-credit.BackgroundTransparency = 1
-credit.Text = "BY KAI"
-credit.TextColor3 = Color3.fromRGB(180, 180, 190)
-credit.Parent = main
+local function setESP(state)
+    enabled = state
 
-local open = Instance.new("TextButton")
-open.Size = UDim2.fromOffset(80, 35)
-open.Position = UDim2.fromOffset(10, 100)
-open.Text = "OPEN KAI"
-open.Visible = false
-open.Parent = gui
+    if enabled then
+        for _, object in ipairs(Workspace:GetDescendants()) do
+            if object:IsA("Model") then
+                addESP(object)
+            end
+        end
+    else
+        removeESP()
+    end
+end
 
-close.MouseButton1Click:Connect(function()
-    main.Visible = false
-    open.Visible = true
+Workspace.DescendantAdded:Connect(function(object)
+    if enabled and object:IsA("Model") then
+        task.wait(0.2)
+        addESP(object)
+    end
 end)
 
-open.MouseButton1Click:Connect(function()
-    main.Visible = true
-    open.Visible = false
-end)
+-- Aktifkan ESP:
+setESP(true)
+
+-- Nonaktifkan ESP:
+-- setESP(false)
