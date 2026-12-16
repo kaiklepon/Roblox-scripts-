@@ -1,249 +1,231 @@
 
+-- KAI HUB V2
+-- LocalScript: StarterPlayer > StarterPlayerScripts
+
 local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+
 local player = Players.LocalPlayer
 
+local ESP = false
+local Noclip = false
+local InfiniteJump = false
+local Fullbright = false
+
+local highlights = {}
+
+local oldLighting = {
+    Brightness = Lighting.Brightness,
+    ClockTime = Lighting.ClockTime,
+    GlobalShadows = Lighting.GlobalShadows,
+    Ambient = Lighting.Ambient,
+    OutdoorAmbient = Lighting.OutdoorAmbient
+}
+
 local gui = Instance.new("ScreenGui")
-gui.Name = "KAI_HUB"
+gui.Name = "KAI_HUB_V2"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
-local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(230, 170)
-frame.Position = UDim2.new(0.5, -115, 0.5, -85)
-frame.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
-frame.Active = true
-frame.Draggable = true
-frame.Parent = gui
+local main = Instance.new("Frame")
+main.Size = UDim2.fromOffset(250, 280)
+main.Position = UDim2.new(0.5, -125, 0.5, -140)
+main.BackgroundColor3 = Color3.fromRGB(25,25,35)
+main.Parent = gui
 
-Instance.new("UICorner", frame).CornerRadius =
-    UDim.new(0, 15)
-
-local outline = Instance.new("UIStroke")
-outline.Color = Color3.fromRGB(255, 35, 65)
-outline.Thickness = 2
-outline.Parent = frame
+Instance.new("UICorner", main).CornerRadius = UDim.new(0,12)
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -40, 0, 40)
-title.Position = UDim2.fromOffset(10, 0)
-title.BackgroundTransparency = 1
-title.Text = "KAI HUB"
-title.TextColor3 = Color3.fromRGB(255, 40, 65)
-title.Font = Enum.Font.GothamBold
-title.TextSize = 23
-title.Parent = frame
+title.Size = UDim2.new(1,0,0,40)
+title.BackgroundColor3 = Color3.fromRGB(40,40,60)
+title.Text = "KAI HUB V2"
+title.TextColor3 = Color3.new(1,1,1)
+title.TextSize = 20
+title.Parent = main
 
-local close = Instance.new("TextButton")
-close.Size = UDim2.fromOffset(30, 30)
-close.Position = UDim2.new(1, -35, 0, 5)
-close.Text = "X"
-close.TextColor3 = Color3.new(1,1,1)
-close.BackgroundColor3 = Color3.fromRGB(180, 25, 45)
-close.Parent = frame
+local function makeButton(name, y, callback)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1,-20,0,40)
+    b.Position = UDim2.fromOffset(10,y)
+    b.BackgroundColor3 = Color3.fromRGB(55,55,80)
+    b.TextColor3 = Color3.new(1,1,1)
+    b.TextSize = 15
+    b.Text = name .. " : OFF"
+    b.Parent = main
 
-Instance.new("UICorner", close).CornerRadius =
-    UDim.new(1, 0)
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0,8)
 
-local open = Instance.new("TextButton")
-open.Size = UDim2.fromOffset(55, 55)
-open.Position = UDim2.new(0, 20, 0.5, 0)
-open.Text = "K"
-open.TextSize = 28
-open.Font = Enum.Font.GothamBold
-open.TextColor3 = Color3.fromRGB(255, 40, 65)
-open.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
-open.Visible = false
-open.Active = true
-open.Draggable = true
-open.Parent = gui
-
-Instance.new("UICorner", open).CornerRadius =
-    UDim.new(1, 0)
-
-local openOutline = Instance.new("UIStroke")
-openOutline.Color = Color3.fromRGB(255, 35, 65)
-openOutline.Thickness = 2
-openOutline.Parent = open
-
-local function makeButton(text, y)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(1, -20, 0, 45)
-    button.Position = UDim2.fromOffset(10, y)
-    button.Text = text
-    button.TextColor3 = Color3.new(1,1,1)
-    button.TextSize = 15
-    button.Font = Enum.Font.GothamBold
-    button.BackgroundColor3 = Color3.fromRGB(55, 30, 40)
-    button.Parent = frame
-
-    Instance.new("UICorner", button).CornerRadius =
-        UDim.new(0, 9)
-
-    return button
+    local state = false
+    b.MouseButton1Click:Connect(function()
+        state = not state
+        b.Text = name .. (state and " : ON" or " : OFF")
+        callback(state)
+    end)
 end
-
-local button1 = makeButton("BUTTON 1: OFF", 50)
-local button2 = makeButton("BUTTON 2: OFF", 105)
-
-local state1 = false
-local state2 = false
-
-button1.MouseButton1Click:Connect(function()
-    state1 = not state1
-    button1.Text = "BUTTON 1: " ..
-        (state1 and "ON" or "OFF")
-end)
-
-button2.MouseButton1Click:Connect(function()
-    state2 = not state2
-    button2.Text = "BUTTON 2: " ..
-        (state2 and "ON" or "OFF")
-end)
-
-close.MouseButton1Click:Connect(function()
-    frame.Visible = false
-    open.Visible = true
-end)
-
-open.MouseButton1Click:Connect(function()
-    frame.Visible = true
-    open.Visible = false
-end)
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-
-local player = Players.LocalPlayer
-local camera = workspace.CurrentCamera
-
-local ESPEnabled = false
-local AimEnabled = false
-
--- GUI
-local gui = Instance.new("ScreenGui")
-gui.Name = "MainHub"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
-
-local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(190, 145)
-frame.Position = UDim2.new(0.5, -95, 0.5, -72)
-frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
-frame.Parent = gui
-
-local function createButton(name, y)
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, -20, 0, 45)
-    btn.Position = UDim2.fromOffset(10, y)
-    btn.BackgroundColor3 = Color3.fromRGB(170, 45, 45)
-    btn.TextColor3 = Color3.new(1, 1, 1)
-    btn.TextSize = 16
-    btn.Text = name .. ": OFF"
-    btn.Parent = frame
-    return btn
-end
-
-local espButton = createButton("ESP PLAYER", 10)
-local aimButton = createButton("AIM NPC", 65)
 
 -- ESP PLAYER
-local function applyESP(target)
-    if target == player then return end
-
-    local function setup(character)
-        if not ESPEnabled then return end
-
-        if character:FindFirstChild("PlayerESP") then return end
-
-        local highlight = Instance.new("Highlight")
-        highlight.Name = "PlayerESP"
-        highlight.FillColor = Color3.fromRGB(255, 0, 0)
-        highlight.OutlineColor = Color3.new(1, 1, 1)
-        highlight.Parent = character
-    end
-
-    target.CharacterAdded:Connect(setup)
-
-    if target.Character then
-        setup(target.Character)
+local function removeESP(plr)
+    if highlights[plr] then
+        highlights[plr]:Destroy()
+        highlights[plr] = nil
     end
 end
 
-espButton.MouseButton1Click:Connect(function()
-    ESPEnabled = not ESPEnabled
+local function addESP(plr)
+    if plr == player or not ESP then return end
+    removeESP(plr)
 
-    espButton.Text = "ESP PLAYER: " ..
-        (ESPEnabled and "ON" or "OFF")
+    local char = plr.Character
+    if char then
+        local h = Instance.new("Highlight")
+        h.Name = "KAI_ESP"
+        h.FillColor = Color3.fromRGB(0,170,255)
+        h.OutlineColor = Color3.new(1,1,1)
+        h.Parent = char
+        highlights[plr] = h
+    end
+end
 
-    espButton.BackgroundColor3 = ESPEnabled
-        and Color3.fromRGB(30, 160, 70)
-        or Color3.fromRGB(170, 45, 45)
+local function updateESP()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player then
+            addESP(plr)
+        end
+    end
+end
 
-    for _, target in ipairs(Players:GetPlayers()) do
-        if ESPEnabled then
-            applyESP(target)
-        elseif target.Character then
-            local old = target.Character:FindFirstChild("PlayerESP")
-            if old then old:Destroy() end
+Players.PlayerAdded:Connect(function(plr)
+    plr.CharacterAdded:Connect(function()
+        task.wait(1)
+        if ESP then addESP(plr) end
+    end)
+end)
+
+Players.PlayerRemoving:Connect(removeESP)
+
+makeButton("ESP Player", 50, function(v)
+    ESP = v
+    if v then
+        updateESP()
+    else
+        for plr in pairs(highlights) do
+            removeESP(plr)
         end
     end
 end)
 
--- NPC AIM ASSIST
-aimButton.MouseButton1Click:Connect(function()
-    AimEnabled = not AimEnabled
-
-    aimButton.Text = "AIM NPC: " ..
-        (AimEnabled and "ON" or "OFF")
-
-    aimButton.BackgroundColor3 = AimEnabled
-        and Color3.fromRGB(30, 160, 70)
-        or Color3.fromRGB(170, 45, 45)
+-- NOCLIP
+makeButton("Noclip", 95, function(v)
+    Noclip = v
 end)
 
-local function getNPC()
-    local closest = nil
-    local shortest = math.huge
-
-    for _, npc in ipairs(workspace:GetChildren()) do
-        if npc:IsA("Model")
-        and npc:FindFirstChild("Humanoid")
-        and npc:FindFirstChild("HumanoidRootPart")
-        and not Players:GetPlayerFromCharacter(npc) then
-
-            local humanoid = npc.Humanoid
-            local root = npc.HumanoidRootPart
-
-            if humanoid.Health > 0 then
-                local distance =
-                    (camera.CFrame.Position - root.Position).Magnitude
-
-                if distance < shortest then
-                    shortest = distance
-                    closest = root
+RunService.Stepped:Connect(function()
+    if Noclip then
+        local char = player.Character
+        if char then
+            for _, part in ipairs(char:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = false
                 end
             end
         end
     end
+end)
 
-    return closest
-end
+-- INFINITE JUMP
+makeButton("Infinite Jump", 140, function(v)
+    InfiniteJump = v
+end)
 
-RunService.RenderStepped:Connect(function()
-    if AimEnabled then
-        local target = getNPC()
-
-        if target then
-            camera.CFrame = camera.CFrame:Lerp(
-                CFrame.lookAt(camera.CFrame.Position, target.Position),
-                0.1
-            )
+UIS.JumpRequest:Connect(function()
+    if InfiniteJump then
+        local char = player.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum:ChangeState(Enum.HumanoidStateType.Jumping)
         end
     end
 end)
 
-Players.PlayerAdded:Connect(function(target)
-    if ESPEnabled then
-        applyESP(target)
+-- FULLBRIGHT
+makeButton("Fullbright", 185, function(v)
+    Fullbright = v
+
+    if v then
+        Lighting.Brightness = 3
+        Lighting.ClockTime = 14
+        Lighting.GlobalShadows = false
+        Lighting.Ambient = Color3.new(1,1,1)
+        Lighting.OutdoorAmbient = Color3.new(1,1,1)
+    else
+        for k, value in pairs(oldLighting) do
+            Lighting[k] = value
+        end
     end
 end)
+
+-- TOMBOL TUTUP DAN IKON K
+local close = Instance.new("TextButton")
+close.Size = UDim2.fromOffset(35,30)
+close.Position = UDim2.new(1,-40,0,5)
+close.Text = "X"
+close.Parent = main
+
+local open = Instance.new("TextButton")
+open.Size = UDim2.fromOffset(55,55)
+open.Position = UDim2.new(0,20,0.5,-27)
+open.Text = "K"
+open.TextSize = 25
+open.BackgroundColor3 = Color3.fromRGB(30,100,220)
+open.TextColor3 = Color3.new(1,1,1)
+open.Visible = false
+open.Parent = gui
+
+Instance.new("UICorner", open).CornerRadius = UDim.new(1,0)
+
+close.MouseButton1Click:Connect(function()
+    main.Visible = false
+    open.Visible = true
+end)
+
+open.MouseButton1Click:Connect(function()
+    main.Visible = true
+    open.Visible = false
+end)
+
+-- DRAG MENU DAN IKON
+local function drag(obj)
+    local dragging, start, original
+
+    obj.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            start = input.Position
+            original = obj.Position
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - start
+            obj.Position = UDim2.new(
+                original.X.Scale, original.X.Offset + delta.X,
+                original.Y.Scale, original.Y.Offset + delta.Y
+            )
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+end
+
+drag(main)
+drag(open)
