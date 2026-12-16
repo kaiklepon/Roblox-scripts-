@@ -1,115 +1,138 @@
 
--- KAI HUB V2
--- GUI + ESP NPC
--- Untuk Roblox Studio LocalScript
-
 local Players = game:GetService("Players")
-local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
 local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
 
-local espEnabled = false
-local highlights = {}
+local ESPEnabled = false
+local AimEnabled = false
 
+-- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "KAI_HUB_V2"
+gui.Name = "MainHub"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
--- Tombol bulat
-local openButton = Instance.new("TextButton")
-openButton.Size = UDim2.fromOffset(55, 55)
-openButton.Position = UDim2.new(0, 20, 0.5, 0)
-openButton.Text = "KAI"
-openButton.TextColor3 = Color3.new(1,1,1)
-openButton.BackgroundColor3 = Color3.fromRGB(110, 50, 190)
-openButton.Parent = gui
-
-Instance.new("UICorner", openButton).CornerRadius =
-    UDim.new(1, 0)
-
--- Menu utama
 local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(230, 170)
-frame.Position = UDim2.new(0.5, -115, 0.5, -85)
+frame.Size = UDim2.fromOffset(190, 145)
+frame.Position = UDim2.new(0.5, -95, 0.5, -72)
 frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
-frame.Visible = false
-frame.Active = true
-frame.Draggable = true
 frame.Parent = gui
 
-Instance.new("UICorner", frame).CornerRadius =
-    UDim.new(0, 12)
+local function createButton(name, y)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -20, 0, 45)
+    btn.Position = UDim2.fromOffset(10, y)
+    btn.BackgroundColor3 = Color3.fromRGB(170, 45, 45)
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.TextSize = 16
+    btn.Text = name .. ": OFF"
+    btn.Parent = frame
+    return btn
+end
 
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, 0, 0, 40)
-title.Text = "KAI HUB V2"
-title.TextColor3 = Color3.new(1,1,1)
-title.BackgroundTransparency = 1
-title.TextSize = 20
-title.Parent = frame
+local espButton = createButton("ESP PLAYER", 10)
+local aimButton = createButton("AIM NPC", 65)
 
-local espButton = Instance.new("TextButton")
-espButton.Size = UDim2.new(0.85, 0, 0, 40)
-espButton.Position = UDim2.new(0.075, 0, 0, 55)
-espButton.Text = "ESP NPC : OFF"
-espButton.BackgroundColor3 = Color3.fromRGB(80, 40, 40)
-espButton.TextColor3 = Color3.new(1,1,1)
-espButton.Parent = frame
+-- ESP PLAYER
+local function applyESP(target)
+    if target == player then return end
 
-Instance.new("UICorner", espButton)
+    local function setup(character)
+        if not ESPEnabled then return end
 
-local closeButton = Instance.new("TextButton")
-closeButton.Size = UDim2.new(0.85, 0, 0, 35)
-closeButton.Position = UDim2.new(0.075, 0, 0, 110)
-closeButton.Text = "CLOSE MENU"
-closeButton.Parent = frame
+        if character:FindFirstChild("PlayerESP") then return end
 
-Instance.new("UICorner", closeButton)
+        local highlight = Instance.new("Highlight")
+        highlight.Name = "PlayerESP"
+        highlight.FillColor = Color3.fromRGB(255, 0, 0)
+        highlight.OutlineColor = Color3.new(1, 1, 1)
+        highlight.Parent = character
+    end
 
-local function updateESP()
-    for _, obj in ipairs(workspace:GetDescendants()) do
-        if obj:IsA("Model")
-            and obj:FindFirstChildOfClass("Humanoid")
-            and not Players:GetPlayerFromCharacter(obj) then
+    target.CharacterAdded:Connect(setup)
 
-            local highlight = highlights[obj]
-
-            if espEnabled then
-                if not highlight then
-                    highlight = Instance.new("Highlight")
-                    highlight.FillColor = Color3.fromRGB(150, 60, 255)
-                    highlight.OutlineColor = Color3.new(1,1,1)
-                    highlight.Parent = obj
-                    highlights[obj] = highlight
-                end
-            elseif highlight then
-                highlight:Destroy()
-                highlights[obj] = nil
-            end
-        end
+    if target.Character then
+        setup(target.Character)
     end
 end
 
 espButton.MouseButton1Click:Connect(function()
-    espEnabled = not espEnabled
-    espButton.Text = "ESP NPC : " ..
-        (espEnabled and "ON" or "OFF")
-    espButton.BackgroundColor3 = espEnabled
-        and Color3.fromRGB(40, 120, 70)
-        or Color3.fromRGB(80, 40, 40)
-    updateESP()
+    ESPEnabled = not ESPEnabled
+
+    espButton.Text = "ESP PLAYER: " ..
+        (ESPEnabled and "ON" or "OFF")
+
+    espButton.BackgroundColor3 = ESPEnabled
+        and Color3.fromRGB(30, 160, 70)
+        or Color3.fromRGB(170, 45, 45)
+
+    for _, target in ipairs(Players:GetPlayers()) do
+        if ESPEnabled then
+            applyESP(target)
+        elseif target.Character then
+            local old = target.Character:FindFirstChild("PlayerESP")
+            if old then old:Destroy() end
+        end
+    end
 end)
 
-openButton.MouseButton1Click:Connect(function()
-    frame.Visible = not frame.Visible
+-- NPC AIM ASSIST
+aimButton.MouseButton1Click:Connect(function()
+    AimEnabled = not AimEnabled
+
+    aimButton.Text = "AIM NPC: " ..
+        (AimEnabled and "ON" or "OFF")
+
+    aimButton.BackgroundColor3 = AimEnabled
+        and Color3.fromRGB(30, 160, 70)
+        or Color3.fromRGB(170, 45, 45)
 end)
 
-closeButton.MouseButton1Click:Connect(function()
-    frame.Visible = false
+local function getNPC()
+    local closest = nil
+    local shortest = math.huge
+
+    for _, npc in ipairs(workspace:GetChildren()) do
+        if npc:IsA("Model")
+        and npc:FindFirstChild("Humanoid")
+        and npc:FindFirstChild("HumanoidRootPart")
+        and not Players:GetPlayerFromCharacter(npc) then
+
+            local humanoid = npc.Humanoid
+            local root = npc.HumanoidRootPart
+
+            if humanoid.Health > 0 then
+                local distance =
+                    (camera.CFrame.Position - root.Position).Magnitude
+
+                if distance < shortest then
+                    shortest = distance
+                    closest = root
+                end
+            end
+        end
+    end
+
+    return closest
+end
+
+RunService.RenderStepped:Connect(function()
+    if AimEnabled then
+        local target = getNPC()
+
+        if target then
+            camera.CFrame = camera.CFrame:Lerp(
+                CFrame.lookAt(camera.CFrame.Position, target.Position),
+                0.1
+            )
+        end
+    end
 end)
 
-workspace.DescendantAdded:Connect(function(obj)
-    if espEnabled then
-        task.defer(updateESP)
+Players.PlayerAdded:Connect(function(target)
+    if ESPEnabled then
+        applyESP(target)
     end
 end)
